@@ -3,7 +3,6 @@ import { ApiTags } from '@nestjs/swagger';
 import { FieldValue, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
-import PDFDocument from 'pdfkit';
 import { CurrentStaff, Staff } from '../workspace';
 import { parseLocalDate } from '../common/local-date';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
@@ -285,6 +284,7 @@ export class SalesController {
     const scale = 10 ** (format.resolvedOptions().maximumFractionDigits ?? 2);
     const money = (value: number) => format.format(value / scale);
     const thermal = (layout ?? this.gym.get('receiptLayout', 'a4')) === 'thermal';
+    const { default: PDFDocument } = await import('pdfkit');
     const pdf = new PDFDocument({ size: thermal ? [226.77, 500] : 'A4', margin: thermal ? 13 : 44 });
     const logo = await this.gym.logo();
     response.setHeader('Content-Type', 'application/pdf');

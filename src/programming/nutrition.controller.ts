@@ -127,7 +127,7 @@ export class NutritionController {
         `Daily total: ${totals.calories} kcal · ${totals.protein} g protein · ${totals.carbohydrates} g carbs · ${totals.fat} g fat`,
       ] : ['No meals planned'],
     }));
-    programPdf(response, 'meal-plan', plan.name, summary, sections);
+    await programPdf(response, 'meal-plan', plan.name, summary, sections);
   }
 
   @Post('meal-plans')

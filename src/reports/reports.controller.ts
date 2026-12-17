@@ -2,7 +2,6 @@ import { BadRequestException, Controller, ForbiddenException, Get, NotFoundExcep
 import { ApiTags } from '@nestjs/swagger';
 import { once } from 'node:events';
 import type { ServerResponse } from 'node:http';
-import PDFDocument from 'pdfkit';
 import { CurrentStaff, Staff } from '../workspace';
 import { AnalyticsService } from './analytics.service';
 
@@ -262,6 +261,7 @@ export class ReportsController {
         response.end();
       } else {
         response.setHeader('Content-Type', 'application/pdf');
+        const { default: PDFDocument } = await import('pdfkit');
         const pdf = new PDFDocument({ size: 'A4', margin: 40 });
         pdf.pipe(response);
         pdf.fontSize(18).text(`FitCore ${name.replaceAll('-', ' ')} report`).moveDown();

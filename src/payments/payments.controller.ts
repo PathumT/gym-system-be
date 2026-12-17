@@ -7,7 +7,6 @@ import { IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, Min } from 'cl
 import { FieldValue, type DocumentReference, type Transaction } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
-import PDFDocument from 'pdfkit';
 import { CurrentStaff, Staff } from '../workspace';
 import { gymDate, parseLocalDate } from '../common/local-date';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
@@ -247,6 +246,7 @@ export class PaymentsController {
     const minorScale = 10 ** (currency.resolvedOptions().maximumFractionDigits ?? 2);
     const money = (minor: number) => currency.format(minor / minorScale);
     const thermal = (layout ?? this.settings.get('receiptLayout', 'a4')) === 'thermal';
+    const { default: PDFDocument } = await import('pdfkit');
     const receipt = new PDFDocument({ size: thermal ? [226.77, 420] : 'A4', margin: thermal ? 13 : 44 });
     const logo = await this.settings.logo();
     response.setHeader('Content-Type', 'application/pdf');
