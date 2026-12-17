@@ -1,12 +1,9 @@
 import { BadRequestException, Controller, Get, Inject, Param, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { FieldPath } from 'firebase-admin/firestore';
-import { Roles } from '../auth/auth';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
 
 @ApiTags('Audit logs')
-@ApiBearerAuth()
-@Roles('administrator')
 @Controller()
 export class AuditController {
   constructor(@Inject(FIREBASE) private readonly firebase: FirebaseServices) {}

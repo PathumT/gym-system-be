@@ -1,3 +1,4 @@
+import { workspaceOperator } from '../workspace';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { FieldPath, FieldValue, type DocumentData, type Query } from 'firebase-admin/firestore';
@@ -56,22 +57,19 @@ export class NotificationsService {
       { query: batches.where('expirySort', '<=', today), alert: (id, row) =>
         this.alert('productExpired', 'Product batch expired', `${row.productName} batch ${row.batchNumber} has expired.`, id, `/inventory/stock?product=${row.productId}`, 'inventory', 'high') },
     ];
-    const recipients = await this.db.collection('users').where('isActive', '==', true).get();
-    const users = recipients.docs.map((doc) => ({ uid: doc.id, role: doc.get('role'), preferences: doc.get('notificationPreferences') ?? {} }));
+    const { uid, role } = workspaceOperator;
+    const preferences = (await this.db.doc('settings/workspace-notifications').get()).get('notificationPreferences') ?? {};
     let writes = 0;
     for (const source of alerts) {
       for await (const page of this.pages(source.query)) {
         const work = page.flatMap((doc) => {
           const notice = source.alert(doc.id, doc.data());
-          const roles = notice.audience === 'membership' ? ['administrator', 'receptionist'] : ['administrator', 'cashier'];
-          return users.filter(({ role, preferences }) => roles.includes(role) && preferences[notice.audience] !== false)
-            .map(({ uid, role }) => this.deliver(notice, uid, role));
+          return preferences[notice.audience] === false ? [] : [this.deliver(notice, uid, role)];
         });
         for (const inserted of await Promise.all(work)) if (inserted) writes++;
       }
     }
     const since = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
-    const lookup = new Map(users.map((user) => [user.uid, user]));
     for (const kind of ['workout', 'meal'] as const) {
       const collection = kind === 'workout' ? 'workoutAssignments' : 'mealPlanAssignments';
       const records = this.db.collection(collection).where('createdAt', '>=', since).where('isEnded', '==', false);
@@ -83,17 +81,11 @@ export class NotificationsService {
           const row = doc.data();
           const member = byId.get(row.memberId);
           if (!member || member.isDeleted) return [];
-          const assignedUser = lookup.get(member.trainerId);
-          const assigned = assignedUser?.role === 'trainer' ? assignedUser : undefined;
-          const creatingUser = lookup.get(row.createdBy);
-          const creator = creatingUser?.role === 'administrator' ? creatingUser : undefined;
-          const recipients = new Map([creator, assigned].flatMap((user) => user ? [[user.uid, user] as const] : []));
           const name = kind === 'workout' ? row.scheduleName : row.planName;
           const entityName = kind === 'workout' ? 'Workout' : 'Meal plan';
           const notice = this.alert(`${kind}Assigned`, `${entityName} assigned`, `${name} was assigned to ${row.memberName}.`, doc.id,
             `/members/${row.memberId}`, 'assignments');
-          return [...recipients.values()].filter(({ preferences }) => preferences.assignments !== false)
-            .map(({ uid, role }) => this.deliver(notice, uid, role));
+          return preferences.assignments === false ? [] : [this.deliver(notice, uid, role)];
         });
         for (const inserted of await Promise.all(work)) if (inserted) writes++;
       }

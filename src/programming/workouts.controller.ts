@@ -2,9 +2,9 @@ import {
   BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject,
   NotFoundException, Param, Patch, Post, Query, Res,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { FieldPath, FieldValue, type DocumentData, type Transaction } from 'firebase-admin/firestore';
-import { CurrentStaff, Roles, Staff } from '../auth/auth';
+import { CurrentStaff, Staff } from '../workspace';
 import { parseLocalDate } from '../common/local-date';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
 import { programId } from './exercises.controller';
@@ -22,8 +22,6 @@ const safeId = (id: string) => {
 };
 
 @ApiTags('Workout schedules and assignments')
-@ApiBearerAuth()
-@Roles('administrator', 'trainer', 'receptionist')
 @Controller()
 export class WorkoutsController {
   constructor(@Inject(FIREBASE) private readonly firebase: FirebaseServices) {}
@@ -85,19 +83,15 @@ export class WorkoutsController {
   }
 
   @Post('workout-schedules')
-  @Roles('administrator', 'trainer')
   create(@Body() input: WorkoutDto, @CurrentStaff() actor: Staff) { return this.save(input, actor); }
 
   @Patch('workout-schedules/:id')
-  @Roles('administrator', 'trainer')
   edit(@Param('id') id: string, @Body() input: WorkoutPatch, @CurrentStaff() actor: Staff) { return this.save(input, actor, id); }
 
   @Delete('workout-schedules/:id')
-  @Roles('administrator', 'trainer')
   archive(@Param('id') id: string, @CurrentStaff() actor: Staff) { return this.save({ isActive: false }, actor, id); }
 
   @Post('workout-schedules/:id/duplicate')
-  @Roles('administrator', 'trainer')
   async duplicate(@Param('id') id: string, @CurrentStaff() actor: Staff) {
     const { data } = await this.get(id);
     const { name, description, difficulty, fitnessGoal, weeks, sessionMinutes, days } = data as unknown as WorkoutDto;
@@ -178,7 +172,6 @@ export class WorkoutsController {
   }
 
   @Post('workout-schedules/:id/assign')
-  @Roles('administrator', 'trainer')
   async assign(@Param('id') id: string, @Body() input: ProgramAssignmentDto, @CurrentStaff() actor: Staff) {
     parseLocalDate(input.startDate);
     parseLocalDate(input.endDate);
@@ -195,7 +188,8 @@ export class WorkoutsController {
       const conflicts = await Promise.all(members.map(({ ref }) => transaction.get(collection
         .where('memberId', '==', ref.id).where('isEnded', '==', false)
         .where(supplemental ? 'scheduleId' : 'supplemental', '==', supplemental ? id : false)
-        .where('startDate', '<', input.endDate).where('endDate', '>', input.startDate).limit(3))));
+        .where('startDate', '<', input.endDate).where('endDate', '>', input.startDate)
+        .orderBy('startDate').orderBy('endDate').limit(3))));
       if ((!input.replace && conflicts.some((list) => !list.empty)) || conflicts.some((list) => list.size > 1)) {
         throw new ConflictException('One or more members already have a conflicting workout assignment');
       }
@@ -247,13 +241,11 @@ export class WorkoutsController {
   }
 
   @Patch('workout-assignments/:id')
-  @Roles('administrator', 'trainer')
   editAssignment(@Param('id') id: string, @Body() input: AssignmentPatch, @CurrentStaff() actor: Staff) {
     return this.mutateAssignment(id, actor, input);
   }
 
   @Delete('workout-assignments/:id')
-  @Roles('administrator', 'trainer')
   endAssignment(@Param('id') id: string, @CurrentStaff() actor: Staff) {
     return this.mutateAssignment(id, actor);
   }

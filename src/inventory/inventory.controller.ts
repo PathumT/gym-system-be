@@ -1,8 +1,8 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, Get, Inject, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { FieldPath, FieldValue, type DocumentData } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
-import { CurrentStaff, Roles, Staff } from '../auth/auth';
+import { CurrentStaff, Staff } from '../workspace';
 import { addDuration } from '../common/local-date';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
 import { normalizeName } from '../common/search';
@@ -40,8 +40,6 @@ function searchTerm(search?: string) {
 }
 
 @ApiTags('Inventory, products, and suppliers')
-@ApiBearerAuth()
-@Roles('administrator', 'cashier')
 @Controller()
 export class InventoryController {
   constructor(@Inject(FIREBASE) private readonly firebase: FirebaseServices, private readonly stock: StockService, private readonly settings: GymSettingsService) {}
@@ -141,23 +139,19 @@ export class InventoryController {
   getCategories(@Query('cursor') cursor?: string) { return page(this.categories.orderBy(FieldPath.documentId()), cursor); }
 
   @Post('product-categories')
-  @Roles('administrator')
   addCategory(@Body() input: ProductCategoryDto, @CurrentStaff() actor: Staff) {
     return this.saveRecord(this.categories, input, actor);
   }
 
   @Patch('product-categories/:id')
-  @Roles('administrator')
   editCategory(@Param('id') id: string, @Body() input: ProductCategoryPatch, @CurrentStaff() actor: Staff) {
     return this.saveRecord(this.categories, input, actor, id);
   }
 
   @Delete('product-categories/:id')
-  @Roles('administrator')
   archiveCategory(@Param('id') id: string, @CurrentStaff() actor: Staff) { return this.setActive(this.categories, id, false, actor); }
 
   @Post('product-categories/:id/restore')
-  @Roles('administrator')
   restoreCategory(@Param('id') id: string, @CurrentStaff() actor: Staff) { return this.setActive(this.categories, id, true, actor); }
 
   @Get('suppliers')

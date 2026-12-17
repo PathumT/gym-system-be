@@ -1,24 +1,19 @@
-# FitCore API
+﻿# FitCore API
 
-Use Node.js 24 and run `npm ci`. The API defaults to port 4000 and uses the `/api/v1` prefix. Development Swagger is at `/api/docs`.
+Use Node.js 24 and run `npm ci`. The API listens on loopback at port 4000 with the `/api/v1` prefix. Development Swagger is at `/api/docs`. Anyone who can reach the API can use its gym features. Keep it on the local machine.
 
-## Firebase Emulator Suite
+## Local Firebase emulators
 
 1. Install Java 21 and the Firebase CLI.
-2. Copy `.env.example` to `.env`. Set `FIREBASE_PROJECT_ID=demo-fitcore` and `FIREBASE_STORAGE_BUCKET=demo-fitcore.appspot.com`. Enable all three emulator host variables and leave the service account fields empty.
-3. Start the emulators with `firebase emulators:start --project demo-fitcore --only auth,firestore,storage`.
-4. Start the API with `npm run start:dev`.
+2. Run `firebase emulators:start --project demo-fitcore --only firestore,storage`.
+3. In a second terminal, run `npm run start:demo`. This uses the running emulators without changing the cloud settings in `.env`.
 
-Run `npm run lint`, `npm run typecheck`, and `npm test` for lint, TypeScript and Jest. Run the API integration test with `firebase emulators:exec --project demo-fitcore --only auth,firestore,storage "npm run test:emulator"`. Use fresh emulator state because the test bootstraps the first administrator.
+To start with sample business records, use `npm run start:demo -- --seed` in step 3. The seed only writes to the local demo emulators.
 
-Run `npm run build` followed by `npm run seed:categories` against fresh emulators to insert the default age and payment categories. Run `npm run seed:demo` for categories plus sample membership, workout, nutrition and inventory records. These commands only run in emulator mode and repeated runs preserve existing records. Create a local administrator separately.
+Run `npm run lint`, `npm run typecheck`, and `npm test` for lint, TypeScript and Jest. Run the API integration test against fresh emulators with `firebase emulators:exec --project demo-fitcore --only firestore,storage "npm run test:emulator"`.
 
-Member search matches the start of the full name or the member ID. Firestore uses normalized fields and composite indexes to serve the query and uses a document cursor for paging. Matching is case-insensitive. Searching by a surname alone will match when it begins the stored full name.
+## Cloud Firestore and Storage
 
-## Firebase project and initial administrator
+Copy `.env.example` to `.env` if needed. Set the Firebase project ID, bucket, service account email, private key, and exact frontend origin. Keep credentials in the backend configuration. The cloud service account controls the API's access to Firestore and Storage.
 
-Create a Firebase project with Firestore and Cloud Storage. Enable Email/Password in Firebase Authentication. Disable end-user signup in the project's Authentication settings. Register a Firebase web app for the frontend. Deploy the included Firestore and Storage rules using the explicit target project. [Firebase Authentication user settings](https://firebase.google.com/docs/auth/users/)
-
-Set the backend project ID, bucket, service account email and private key in the server environment. Set the frontend origin in `FRONTEND_URL`. Production requires HTTPS and disables Swagger and emulator connections.
-
-Create the initial staff account through the Firebase Authentication console or an administrative tool. Verify its email in production, set `FITCORE_ADMIN_EMAIL` to that address in the backend environment and run `npm run build` followed by `npm run bootstrap:admin`. Bootstrap grants administrator access to that one Firebase UID and can be repeated safely for the same UID. Use Firebase Auth's password reset flow to set the staff password.
+Set IMAGE_STORAGE=firestore in the backend .env to store uploads in Firestore without a provisioned Storage bucket. Restart the API after changing this setting. This applies to member photos, fitness progress photos, product images and gym logos. Each file uses up to four 768 KiB documents, with additional Firestore reads, writes and storage usage. Include the image collections in backups and keep direct client access denied. The default IMAGE_STORAGE=bucket uses Firebase Storage. Existing images retain their original storage location until replaced.

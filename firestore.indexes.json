@@ -1305,6 +1305,190 @@
           "order": "ASCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "memberships",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isCancelled",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "endDate",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "memberships",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isCancelled",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "paidMinor",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "totalMinor",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "payments",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "paymentDate",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "amountMinor",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "registrationIncomeMinor",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "payments",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "amountMinor",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "registrationIncomeMinor",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "paymentAdjustments",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "adjustmentDate",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "amountMinor",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "registrationReversalMinor",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "paymentAdjustments",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "amountMinor",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "registrationReversalMinor",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "sales",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "saleDate",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "costMinor",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "discountMinor",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "taxMinor",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "totalMinor",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "sales",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "costMinor",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "discountMinor",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "taxMinor",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "totalMinor",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "saleReturns",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "returnDate",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "recoveredCostMinor",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "refundMinor",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "refundedNetMinor",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "saleReturns",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "recoveredCostMinor",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "refundMinor",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "refundedNetMinor",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": []

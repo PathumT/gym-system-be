@@ -1,8 +1,8 @@
 import { ConflictException, Controller, Get, Inject, NotFoundException, Param, Post, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import { ApiConsumes, ApiTags } from '@nestjs/swagger';
 import type { ServerResponse } from 'node:http';
-import { CurrentStaff, Roles, Staff } from '../auth/auth';
+import { CurrentStaff, Staff } from '../workspace';
 import { GymSettingsService } from '../settings/gym-settings.service';
 import { FIREBASE, FirebaseServices } from './firebase.module';
 import { ImageUpload, PrivateImages, privateImageLimit } from './private-images.service';
@@ -10,7 +10,6 @@ import { ImageUpload, PrivateImages, privateImageLimit } from './private-images.
 const image = () => UseInterceptors(FileInterceptor('image', { limits: { files: 1, fileSize: privateImageLimit, fields: 0 } }));
 
 @ApiTags('Private media')
-@ApiBearerAuth()
 @Controller()
 export class MediaController {
   constructor(@Inject(FIREBASE) private readonly firebase: FirebaseServices, private readonly images: PrivateImages, private readonly settings: GymSettingsService) {}
@@ -21,13 +20,11 @@ export class MediaController {
   }
 
   @Get('products/:id/image')
-  @Roles('administrator', 'cashier')
   async getProduct(@Param('id') id: string, @Res() response: ServerResponse) {
     await this.images.serve('product-images', await this.ref('products', id).get(), response);
   }
 
   @Post('products/:id/image')
-  @Roles('administrator', 'cashier')
   @ApiConsumes('multipart/form-data')
   @image()
   async putProduct(@Param('id') id: string, @UploadedFile() file: ImageUpload | undefined, @CurrentStaff() actor: Staff) {
@@ -47,7 +44,6 @@ export class MediaController {
   }
 
   @Post('settings/logo')
-  @Roles('administrator')
   @ApiConsumes('multipart/form-data')
   @image()
   async putLogo(@UploadedFile() file: ImageUpload | undefined, @CurrentStaff() actor: Staff) {
@@ -60,7 +56,6 @@ export class MediaController {
   }
 
   @Get('members/:memberId/progress/:id/photo')
-  @Roles('administrator', 'trainer')
   async getProgress(@Param('memberId') memberId: string, @Param('id') id: string, @CurrentStaff() actor: Staff, @Res() response: ServerResponse) {
     const doc = await this.ref('fitnessProgress', id).get();
     await this.progressAccess(memberId, doc, actor);
@@ -68,7 +63,6 @@ export class MediaController {
   }
 
   @Post('members/:memberId/progress/:id/photo')
-  @Roles('administrator', 'trainer')
   @ApiConsumes('multipart/form-data')
   @image()
   async putProgress(@Param('memberId') memberId: string, @Param('id') id: string, @UploadedFile() file: ImageUpload | undefined, @CurrentStaff() actor: Staff) {

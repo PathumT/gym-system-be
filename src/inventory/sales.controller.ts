@@ -1,10 +1,10 @@
 import { BadRequestException, Body, ConflictException, Controller, Get, Headers, Inject, NotFoundException, Param, Post, Query, Res } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { FieldValue, type DocumentReference, type DocumentSnapshot, type Transaction } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import PDFDocument from 'pdfkit';
-import { CurrentStaff, Roles, Staff } from '../auth/auth';
+import { CurrentStaff, Staff } from '../workspace';
 import { parseLocalDate } from '../common/local-date';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
 import { stockId } from './inventory.dto';
@@ -21,8 +21,6 @@ const prorate = (total: number, part: number, whole: number) =>
   Number((BigInt(total) * BigInt(part) + BigInt(whole) / 2n) / BigInt(whole));
 
 @ApiTags('Sales')
-@ApiBearerAuth()
-@Roles('administrator', 'cashier')
 @Controller('sales')
 export class SalesController {
   constructor(@Inject(FIREBASE) private readonly firebase: FirebaseServices, private readonly stock: StockService, private readonly gym: GymSettingsService) {}
@@ -179,13 +177,11 @@ export class SalesController {
   }
 
   @Post(':id/return')
-  @Roles('administrator', 'cashier')
   returnItems(@Param('id') id: string, @Body() input: ReturnSaleDto, @CurrentStaff() actor: Staff, @Headers('idempotency-key') key?: string) {
     return this.reverse(id, input.reason, actor, key, input.items);
   }
 
   @Post(':id/cancel')
-  @Roles('administrator')
   cancel(@Param('id') id: string, @Body() input: CancelSaleDto, @CurrentStaff() actor: Staff, @Headers('idempotency-key') key?: string) {
     return this.reverse(id, input.reason, actor, key);
   }

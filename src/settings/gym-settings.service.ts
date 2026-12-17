@@ -1,8 +1,27 @@
-import { CallHandler, ExecutionContext, Inject, Injectable, NestInterceptor } from '@nestjs/common';
+import { readImage } from '../firebase/private-images.service';
+import { CallHandler, ExecutionContext, Inject, Injectable, NestInterceptor, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { Observable } from 'rxjs';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
+
+export class FirestoreUnavailable extends ServiceUnavailableException {
+  constructor(error: unknown) {
+    const code = error instanceof Error && 'code' in error ? error.code : undefined;
+    if (code === 5) {
+      super('Firestore could not find the (default) database. Check FIREBASE_PROJECT_ID and create the default Firestore database in Native mode if missing.', { cause: error });
+      return;
+    }
+    const details = error instanceof Error && 'details' in error ? String(error.details) : '';
+    const disabled = code === 7 && /has not been used|SERVICE_DISABLED|is disabled/i.test(details);
+    const message = disabled
+      ? 'The Cloud Firestore API is disabled for the backend Firebase project. Enable it to use cloud gym data.'
+      : code === 7 || code === 16
+        ? 'Firestore rejected the connection. Check the Firebase project and backend service account permissions.'
+        : 'Firestore is unavailable. Check that the database or local Firebase emulator is running.';
+    super(message, { cause: error });
+  }
+}
 
 @Injectable()
 export class GymSettingsService {
@@ -37,7 +56,7 @@ export class GymSettingsService {
       const values = { ...this.defaults(), ...doc.data() };
       this.cached = { values, expires: Date.now() + 15_000 };
       return values;
-    }).finally(() => { this.pending = undefined; });
+    }, (error: unknown) => { throw new FirestoreUnavailable(error); }).finally(() => { this.pending = undefined; });
     return this.pending;
   }
 
@@ -46,8 +65,7 @@ export class GymSettingsService {
   async logo() {
     const path = this.get('imagePath', '');
     if (!path.startsWith('gym-logo/gym/')) return undefined;
-    const bytes = await this.firebase.storage.bucket().file(path).download().catch(() => undefined);
-    return bytes?.[0];
+    return readImage(this.firebase, path).catch(() => undefined);
   }
 
   within<T>(values: Readonly<Record<string, unknown>>, callback: () => T) {

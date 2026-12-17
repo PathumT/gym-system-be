@@ -1,8 +1,8 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Post, Query, Res } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { IsBoolean } from 'class-validator';
 import { FieldPath, FieldValue, type DocumentData, type Transaction } from 'firebase-admin/firestore';
-import { CurrentStaff, Roles, Staff } from '../auth/auth';
+import { CurrentStaff, Staff } from '../workspace';
 import { calculateAge, gymDate, parseLocalDate } from '../common/local-date';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
 import { programId } from './exercises.controller';
@@ -44,8 +44,6 @@ class MealAssignmentDto extends ProgramAssignmentDto {
 }
 
 @ApiTags('Nutrition')
-@ApiBearerAuth()
-@Roles('administrator', 'trainer', 'receptionist')
 @Controller()
 export class NutritionController {
   constructor(@Inject(FIREBASE) private readonly firebase: FirebaseServices, private readonly settings: GymSettingsService) {}
@@ -62,17 +60,14 @@ export class NutritionController {
   }
 
   @Post('foods')
-  @Roles('administrator', 'trainer')
   addFood(@Body() input: FoodDto, @CurrentStaff() actor: Staff) { return this.saveFood(input, actor); }
 
   @Patch('foods/:id')
-  @Roles('administrator', 'trainer')
   editFood(@Param('id') id: string, @Body() input: FoodPatch, @CurrentStaff() actor: Staff) {
     return this.saveFood(input, actor, id);
   }
 
   @Delete('foods/:id')
-  @Roles('administrator', 'trainer')
   archiveFood(@Param('id') id: string, @CurrentStaff() actor: Staff) { return this.saveFood({ isActive: false }, actor, id); }
 
   private async saveFood(input: Partial<FoodDto>, actor: Staff, id?: string) {
@@ -136,21 +131,17 @@ export class NutritionController {
   }
 
   @Post('meal-plans')
-  @Roles('administrator', 'trainer')
   createPlan(@Body() input: MealPlanDto, @CurrentStaff() actor: Staff) { return this.savePlan(input, actor); }
 
   @Patch('meal-plans/:id')
-  @Roles('administrator', 'trainer')
   editPlan(@Param('id') id: string, @Body() input: MealPlanPatch, @CurrentStaff() actor: Staff) {
     return this.savePlan(input, actor, id);
   }
 
   @Delete('meal-plans/:id')
-  @Roles('administrator', 'trainer')
   archivePlan(@Param('id') id: string, @CurrentStaff() actor: Staff) { return this.savePlan({ isActive: false }, actor, id); }
 
   @Post('meal-plans/:id/duplicate')
-  @Roles('administrator', 'trainer')
   async duplicate(@Param('id') id: string, @CurrentStaff() actor: Staff) {
     const { data } = await this.getPlan(id);
     const plan = data as unknown as MealPlanDto;
@@ -222,7 +213,6 @@ export class NutritionController {
   }
 
   @Post('meal-plans/:id/assign')
-  @Roles('administrator', 'trainer')
   async assign(@Param('id') id: string, @Body() input: MealAssignmentDto, @CurrentStaff() actor: Staff) {
     identifier(id);
     parseLocalDate(input.startDate);
@@ -238,7 +228,8 @@ export class NutritionController {
       if (!version) throw new NotFoundException('Meal plan version not found');
       const members = await Promise.all(input.memberIds.map((memberId) => this.checkAssignmentMember(transaction, memberId, actor, version, input.startDate)));
       const overlaps = await Promise.all(members.map(({ ref }) => transaction.get(this.assignments.where('memberId', '==', ref.id)
-        .where('isEnded', '==', false).where('startDate', '<', input.endDate).where('endDate', '>', input.startDate).limit(2))));
+        .where('isEnded', '==', false).where('startDate', '<', input.endDate).where('endDate', '>', input.startDate)
+        .orderBy('startDate').orderBy('endDate').limit(2))));
       if (overlaps.some((snapshot) => snapshot.size > 1 || (!input.replace && snapshot.size))) {
         throw new ConflictException('One or more members already have an overlapping meal plan');
       }
@@ -310,13 +301,11 @@ export class NutritionController {
   }
 
   @Patch('meal-plan-assignments/:id')
-  @Roles('administrator', 'trainer')
   updateAssignment(@Param('id') id: string, @Body() input: AssignmentPatch, @CurrentStaff() actor: Staff) {
     return this.changeAssignment(id, actor, input);
   }
 
   @Delete('meal-plan-assignments/:id')
-  @Roles('administrator', 'trainer')
   endAssignment(@Param('id') id: string, @CurrentStaff() actor: Staff) {
     return this.changeAssignment(id, actor);
   }

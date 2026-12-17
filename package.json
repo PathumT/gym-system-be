@@ -9,7 +9,7 @@
     "test:emulator": "npm run build && node --test test/api.emulator.mjs",
     "start": "node dist/main.js",
     "start:dev": "nest start --watch",
-    "bootstrap:admin": "node --env-file-if-exists=.env dist/scripts/bootstrap-admin.js",
+    "start:demo": "npm run build && node dist/scripts/start-demo.js",
     "seed:categories": "node --env-file-if-exists=.env dist/scripts/seed-categories.js",
     "seed:demo": "node --env-file-if-exists=.env dist/scripts/seed-demo.js"
   },

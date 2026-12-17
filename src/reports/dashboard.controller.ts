@@ -1,11 +1,10 @@
 import { BadRequestException, Controller, Get } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { CurrentStaff, Staff } from '../auth/auth';
+import { ApiTags } from '@nestjs/swagger';
+import { CurrentStaff, Staff } from '../workspace';
 import { addDuration } from '../common/local-date';
 import { AnalyticsService } from './analytics.service';
 
 @ApiTags('Dashboard')
-@ApiBearerAuth()
 @Controller('dashboard')
 export class DashboardController {
   constructor(private readonly analytics: AnalyticsService) {}
@@ -99,7 +98,7 @@ export class DashboardController {
     const [members, payments, attendance, sales, lowStock, memberships] = await Promise.all([
       memberFinance ? this.analytics.recent('members', 'createdAt') : [],
       memberFinance ? this.analytics.recent('payments', 'createdAt') : [],
-      memberFinance ? this.analytics.recent('attendance', 'checkInAt', 5, this.analytics.range('attendance', 'businessDate', { from: day, to: day })) : [],
+      memberFinance ? this.analytics.recent('attendance', 'checkInAt', 5, db.collection('attendance').where('businessDate', '==', day)) : [],
       products ? this.analytics.recent('sales', 'createdAt') : [],
       products ? this.analytics.recent('products', 'updatedAt', 5, db.collection('products').where('isActive', '==', true).where('isLowStock', '==', true)) : [],
       memberFinance ? upcoming.orderBy('endDate').orderBy('startDate').limit(5).get().then(({ docs }) => docs.map((doc) => ({ ...doc.data(), id: doc.id } as Record<string, unknown> & { id: string }))) : [],

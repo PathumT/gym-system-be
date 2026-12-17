@@ -1,8 +1,8 @@
 import { BadRequestException, Body, ConflictException, Controller, Get, Inject, NotFoundException, Param, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { IsBoolean, IsNumber, IsOptional, IsString, Length, Matches, Max, Min } from 'class-validator';
 import { FieldValue } from 'firebase-admin/firestore';
-import { CurrentStaff, Roles, Staff } from '../auth/auth';
+import { CurrentStaff, Staff } from '../workspace';
 import { gymDate, parseLocalDate } from '../common/local-date';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
 import { GymSettingsService } from '../settings/gym-settings.service';
@@ -25,8 +25,6 @@ class RecordProgress {
 }
 
 @ApiTags('Fitness progress')
-@ApiBearerAuth()
-@Roles('administrator', 'trainer')
 @Controller('members/:memberId/progress')
 export class FitnessProgressController {
   constructor(@Inject(FIREBASE) private readonly firebase: FirebaseServices, private readonly settings: GymSettingsService) {}

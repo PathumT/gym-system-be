@@ -103,7 +103,7 @@ async function seedDemo() {
       allocations: [{ batchId: 'demo-water-opening', costMinor: 5000, quantity: 24 }], performedBy: 'emulator-seed',
     });
     if (!existingSettings.exists) add('settings/gym', {
-      gymName: 'FitCore Demo Gym', address: 'Demonstration address', timeZone: zone, currency: process.env.APP_CURRENCY || 'LKR',
+      gymName: 'Energy Gym', address: 'Demonstration address', timeZone: zone, currency: process.env.APP_CURRENCY || 'LKR',
       defaultTheme: 'dark', requireActiveMembership: true, notificationsEnabled: true,
     });
     transaction.set(memberCounter, { value: memberNumber });

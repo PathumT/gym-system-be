@@ -1,10 +1,10 @@
 import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Query, Res } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { IsIn, IsISO8601, IsOptional, IsString, Length, Matches } from 'class-validator';
 import { FieldValue, Timestamp, type DocumentData, type Transaction } from 'firebase-admin/firestore';
 import type { ServerResponse } from 'node:http';
 import QRCode from 'qrcode';
-import { CurrentStaff, Roles, Staff } from '../auth/auth';
+import { CurrentStaff, Staff } from '../workspace';
 import { addDuration, gymDate, parseLocalDate } from '../common/local-date';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
 import { GymSettingsService } from '../settings/gym-settings.service';
@@ -49,8 +49,6 @@ class ManualAttendance extends RecordAttendance {
 }
 
 @ApiTags('Attendance')
-@ApiBearerAuth()
-@Roles('administrator', 'receptionist')
 @Controller()
 export class AttendanceController {
   constructor(@Inject(FIREBASE) private readonly firebase: FirebaseServices, private readonly settings: GymSettingsService) {}
@@ -119,7 +117,8 @@ export class AttendanceController {
     const { docs } = await this.db.collection('members').where('normalizedReference', '==', value).limit(1).get();
     const member = docs[0];
     if (!member || member.get('isDeleted')) throw new NotFoundException('Member not found');
-    return { success: true, data: { id: member.id, name: `${member.get('firstName')} ${member.get('lastName')}`,
+    const session = await this.db.collection('attendanceOpen').doc(member.id).get();
+    return { success: true, data: { id: member.id, checkedIn: session.exists, name: `${member.get('firstName')} ${member.get('lastName')}`,
       reference: member.get('reference'), isActive: member.get('isActive') } };
   }
 

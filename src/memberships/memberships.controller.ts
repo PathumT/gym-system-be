@@ -2,10 +2,10 @@ import {
   BadRequestException, Body, ConflictException, Controller, Get, Inject, NotFoundException,
   Param, Post, Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { IsOptional, IsString, Length, Matches } from 'class-validator';
 import { FieldValue, type DocumentData } from 'firebase-admin/firestore';
-import { CurrentStaff, Roles, Staff } from '../auth/auth';
+import { CurrentStaff, Staff } from '../workspace';
 import { addDuration, gymDate, parseLocalDate } from '../common/local-date';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
 import { GymSettingsService } from '../settings/gym-settings.service';
@@ -54,8 +54,6 @@ class ChangeMembershipPlan extends RenewMembership {
 }
 
 @ApiTags('Memberships')
-@ApiBearerAuth()
-@Roles('administrator', 'receptionist')
 @Controller()
 export class MembershipsController {
   constructor(
@@ -170,7 +168,8 @@ export class MembershipsController {
       const endDate = addDuration(startDate, plan.durationValue, plan.durationUnit);
       const withinMember = memberships.where('memberId', '==', memberId);
       const overlap = await transaction.get(withinMember.where('isCancelled', '==', false)
-        .where('startDate', '<', endDate).where('endDate', '>', startDate).limit(replacementReason ? 2 : 1));
+        .where('startDate', '<', endDate).where('endDate', '>', startDate)
+        .orderBy('startDate').orderBy('endDate').limit(replacementReason ? 2 : 1));
       if (overlap.docs.some((doc) => !replacementReason || doc.id !== previousId)) {
         throw new ConflictException('The membership dates overlap an existing period');
       }

@@ -1,8 +1,8 @@
 import { BadRequestException, Body, ConflictException, Controller, Get, Inject, Patch } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUrl, Length, Matches, Max, Min } from 'class-validator';
 import { FieldValue } from 'firebase-admin/firestore';
-import { CurrentStaff, Roles, Staff } from '../auth/auth';
+import { CurrentStaff, Staff } from '../workspace';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
 import { GymSettingsService } from './gym-settings.service';
 
@@ -37,7 +37,6 @@ class SettingsPatch {
 }
 
 @ApiTags('Settings')
-@ApiBearerAuth()
 @Controller('settings')
 export class SettingsController {
   constructor(@Inject(FIREBASE) private readonly firebase: FirebaseServices, private readonly settings: GymSettingsService) {}
@@ -49,7 +48,6 @@ export class SettingsController {
   }
 
   @Patch()
-  @Roles('administrator')
   async edit(@Body() input: SettingsPatch, @CurrentStaff() actor: Staff) {
     if (input.timeZone) {
       try { new Intl.DateTimeFormat('en', { timeZone: input.timeZone }); } catch {

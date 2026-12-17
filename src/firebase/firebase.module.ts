@@ -1,14 +1,13 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { App, cert, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 
 export const FIREBASE = Symbol('Firebase');
 
-export function firebaseServices(app: App) {
-  return { auth: getAuth(app), db: getFirestore(app), storage: getStorage(app) };
+export function firebaseServices(app: App, firestoreImages = false) {
+  return { firestoreImages, db: getFirestore(app), storage: getStorage(app) };
 }
 
 export type FirebaseServices = ReturnType<typeof firebaseServices>;
@@ -16,8 +15,8 @@ export type FirebaseServices = ReturnType<typeof firebaseServices>;
 export function connectFirebase(env: (name: string) => string | undefined) {
   const projectId = env('FIREBASE_PROJECT_ID');
   const storageBucket = env('FIREBASE_STORAGE_BUCKET');
+  const firestoreImages = env('IMAGE_STORAGE') === 'firestore';
   const emulatorHosts = [
-    env('FIREBASE_AUTH_EMULATOR_HOST'),
     env('FIRESTORE_EMULATOR_HOST'),
     env('FIREBASE_STORAGE_EMULATOR_HOST'),
   ];
@@ -27,9 +26,9 @@ export function connectFirebase(env: (name: string) => string | undefined) {
   const emulated = emulatorHosts.some(Boolean);
   if (emulated) {
     if (env('NODE_ENV') === 'production' || !projectId.startsWith('demo-') || !emulatorHosts.every(Boolean)) {
-      throw new Error('Local Firebase requires all emulator hosts and a demo- project ID');
+      throw new Error('Local Firebase requires Firestore and Storage emulator hosts and a demo- project ID');
     }
-    return firebaseServices(initializeApp({ projectId, storageBucket }));
+    return firebaseServices(initializeApp({ projectId, storageBucket }), firestoreImages);
   }
   const clientEmail = env('FIREBASE_CLIENT_EMAIL');
   const privateKey = env('FIREBASE_PRIVATE_KEY');
@@ -38,7 +37,7 @@ export function connectFirebase(env: (name: string) => string | undefined) {
     projectId,
     storageBucket,
     credential: cert({ projectId, clientEmail, privateKey: privateKey.replace(/\\n/g, '\n') }),
-  }));
+  }), firestoreImages);
 }
 
 @Global()

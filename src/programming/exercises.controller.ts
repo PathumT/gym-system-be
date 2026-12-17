@@ -1,8 +1,8 @@
 import { BadRequestException, Body, Controller, Delete, Get, Inject, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags, PartialType } from '@nestjs/swagger';
+import { ApiTags, PartialType } from '@nestjs/swagger';
 import { IsBoolean, IsIn, IsOptional, IsString, IsUrl, Length, Matches } from 'class-validator';
 import { FieldPath, FieldValue } from 'firebase-admin/firestore';
-import { CurrentStaff, Roles, Staff } from '../auth/auth';
+import { CurrentStaff, Staff } from '../workspace';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
 
 export const programId = /^[\w-]{1,128}$/;
@@ -58,8 +58,6 @@ class ExerciseDto {
 class ExercisePatch extends PartialType(ExerciseDto, { skipNullProperties: false }) {}
 
 @ApiTags('Exercises')
-@ApiBearerAuth()
-@Roles('administrator', 'trainer', 'receptionist')
 @Controller('exercises')
 export class ExercisesController {
   constructor(@Inject(FIREBASE) private readonly firebase: FirebaseServices) {}
@@ -81,19 +79,16 @@ export class ExercisesController {
   }
 
   @Post()
-  @Roles('administrator', 'trainer')
   create(@Body() body: ExerciseDto, @CurrentStaff() actor: Staff) {
     return this.save(body, actor);
   }
 
   @Patch(':id')
-  @Roles('administrator', 'trainer')
   edit(@Param('id') id: string, @Body() body: ExercisePatch, @CurrentStaff() actor: Staff) {
     return this.save(body, actor, id);
   }
 
   @Delete(':id')
-  @Roles('administrator', 'trainer')
   archive(@Param('id') id: string, @CurrentStaff() actor: Staff) {
     return this.save({ isActive: false }, actor, id);
   }

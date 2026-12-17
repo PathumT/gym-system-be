@@ -1,8 +1,8 @@
 import { BadRequestException, Body, ConflictException, Controller, Get, Inject, NotFoundException, Param, Patch } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString, Length } from 'class-validator';
 import { FieldValue } from 'firebase-admin/firestore';
-import { CurrentStaff, Roles, Staff } from '../auth/auth';
+import { CurrentStaff, Staff } from '../workspace';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
 
 class HealthDto {
@@ -26,8 +26,6 @@ class HealthDto {
 }
 
 @ApiTags('Member health information')
-@ApiBearerAuth()
-@Roles('administrator')
 @Controller('members/:id/health')
 export class MemberHealthController {
   constructor(@Inject(FIREBASE) private readonly firebase: FirebaseServices) {}

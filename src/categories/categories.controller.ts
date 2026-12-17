@@ -1,8 +1,8 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, Get, Inject, NotFoundException, Param, Patch, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags, PartialType } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiTags, PartialType } from '@nestjs/swagger';
 import { IsBoolean, IsHexColor, IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ValidateIf } from 'class-validator';
 import { FieldValue, type DocumentData } from 'firebase-admin/firestore';
-import { CurrentStaff, Roles, Staff } from '../auth/auth';
+import { CurrentStaff, Staff } from '../workspace';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
 
 const units = ['days', 'weeks', 'months', 'years'] as const;
@@ -109,7 +109,6 @@ class Categories {
 }
 
 @ApiTags('Age categories')
-@ApiBearerAuth()
 @Controller('age-categories')
 export class AgeCategoriesController {
   private readonly categories: Categories;
@@ -118,28 +117,23 @@ export class AgeCategoriesController {
   }
 
   @Get()
-  @Roles('administrator', 'receptionist', 'trainer')
   list() { return this.categories.list(); }
 
   @Post()
-  @Roles('administrator')
   create(@Body() input: AgeCategoryDto, @CurrentStaff() actor: Staff) { return this.categories.save(actor, input); }
 
   @Patch(':id')
-  @Roles('administrator')
   update(@Param('id') id: string, @Body() input: AgeCategoryPatch, @CurrentStaff() actor: Staff) {
     return this.categories.save(actor, input, id);
   }
 
   @Delete(':id')
-  @Roles('administrator')
   archive(@Param('id') id: string, @CurrentStaff() actor: Staff) {
     return this.categories.save(actor, { isActive: false }, id);
   }
 }
 
 @ApiTags('Payment categories')
-@ApiBearerAuth()
 @Controller('payment-categories')
 export class PaymentCategoriesController {
   private readonly categories: Categories;
@@ -148,21 +142,17 @@ export class PaymentCategoriesController {
   }
 
   @Get()
-  @Roles('administrator', 'receptionist')
   list() { return this.categories.list(); }
 
   @Post()
-  @Roles('administrator')
   create(@Body() input: PaymentCategoryDto, @CurrentStaff() actor: Staff) { return this.categories.save(actor, input); }
 
   @Patch(':id')
-  @Roles('administrator')
   update(@Param('id') id: string, @Body() input: PaymentCategoryPatch, @CurrentStaff() actor: Staff) {
     return this.categories.save(actor, input, id);
   }
 
   @Delete(':id')
-  @Roles('administrator')
   archive(@Param('id') id: string, @CurrentStaff() actor: Staff) {
     return this.categories.save(actor, { isActive: false }, id);
   }

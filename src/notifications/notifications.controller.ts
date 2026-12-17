@@ -1,8 +1,8 @@
 import { BadRequestException, Body, Controller, Get, Inject, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { IsBoolean } from 'class-validator';
 import { FieldValue } from 'firebase-admin/firestore';
-import { CurrentStaff, Roles, Staff } from '../auth/auth';
+import { CurrentStaff, Staff } from '../workspace';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
 import { NotificationsService } from './notifications.service';
 
@@ -13,12 +13,11 @@ class NotificationPreferences {
 }
 
 @ApiTags('Notifications')
-@ApiBearerAuth()
 @Controller('notifications')
 export class NotificationsController {
   constructor(@Inject(FIREBASE) private readonly firebase: FirebaseServices, private readonly service: NotificationsService) {}
   private get collection() { return this.firebase.db.collection('notifications'); }
-  private user(uid: string) { return this.firebase.db.collection('users').doc(uid); }
+  private get workspace() { return this.firebase.db.doc('settings/workspace-notifications'); }
 
   @Get()
   async list(@CurrentStaff() actor: Staff, @Query('state') state = 'all', @Query('cursor') cursor?: string) {
@@ -41,17 +40,17 @@ export class NotificationsController {
   }
 
   @Get('preferences')
-  async preferences(@CurrentStaff() actor: Staff) {
-    const values = (await this.user(actor.uid).get()).get('notificationPreferences');
+  async preferences() {
+    const values = (await this.workspace.get()).get('notificationPreferences');
     return { success: true, data: { membership: true, inventory: true, assignments: true, ...values } };
   }
 
   @Patch('preferences')
-  async editPreferences(@Body() input: NotificationPreferences, @CurrentStaff() actor: Staff) {
-    await this.user(actor.uid).update({
+  async editPreferences(@Body() input: NotificationPreferences) {
+    await this.workspace.set({
       notificationPreferences: { membership: input.membership, inventory: input.inventory, assignments: input.assignments },
-    });
-    return this.preferences(actor);
+    }, { merge: true });
+    return this.preferences();
   }
 
   @Patch(':id/read')
@@ -72,6 +71,5 @@ export class NotificationsController {
   }
 
   @Post('generate')
-  @Roles('administrator')
   async generate() { return { success: true, data: { created: await this.service.generate() } }; }
 }

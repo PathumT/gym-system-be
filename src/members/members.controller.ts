@@ -2,11 +2,11 @@ import {
   BadRequestException, Body, ConflictException, Controller, Delete, Get, Inject,
   NotFoundException, Param, Patch, Post, Query, Res,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { FieldPath, FieldValue, type DocumentData, type Transaction } from 'firebase-admin/firestore';
 import { once } from 'node:events';
 import type { ServerResponse } from 'node:http';
-import { CurrentStaff, Roles, Staff } from '../auth/auth';
+import { CurrentStaff, Staff } from '../workspace';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
 import { CreateMember, UpdateMember } from './member.dto';
 import { calculateAge, gymDate, parseLocalDate } from '../common/local-date';
@@ -18,8 +18,6 @@ const PAGE_SIZE = 20;
 const MEMBER_ID = /^[\w-]{1,128}$/;
 
 @ApiTags('Members')
-@ApiBearerAuth()
-@Roles('administrator', 'receptionist')
 @Controller('members')
 export class MembersController {
   constructor(
@@ -74,18 +72,24 @@ export class MembersController {
   }
 
   @Get()
-  @Roles('administrator', 'receptionist', 'trainer')
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'status', required: false, enum: ['current', 'active', 'inactive', 'archived'] })
   @ApiQuery({ name: 'sort', required: false, enum: ['asc', 'desc'] })
   @ApiQuery({ name: 'cursor', required: false })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
   async list(
     @CurrentStaff() actor: Staff,
     @Query('search') search?: string,
     @Query('status') status?: string,
     @Query('sort') sort?: string,
     @Query('cursor') cursor?: string,
+    @Query('limit') requestedLimit?: string,
   ) {
+    const limit = requestedLimit === undefined ? PAGE_SIZE : Number(requestedLimit);
+    if (typeof requestedLimit !== 'undefined' && (typeof requestedLimit !== 'string' || !/^\d+$/.test(requestedLimit) ||
+      !Number.isInteger(limit) || limit < 1 || limit > 100)) {
+      throw new BadRequestException('Member page size must be between 1 and 100');
+    }
     let query = this.memberQuery(search, status, sort);
     if (actor.role === 'trainer') {
       if (status === 'archived') throw new BadRequestException('Archived members are unavailable to trainers');
@@ -101,15 +105,15 @@ export class MembersController {
       }
       query = query.startAfter(anchor);
     }
-    const [{ docs }, categories] = await Promise.all([query.limit(PAGE_SIZE + 1).get(), this.activeAgeCategories()]);
-    const items = docs.slice(0, PAGE_SIZE);
-    const hasMore = docs.length > PAGE_SIZE;
+    const [{ docs }, categories] = await Promise.all([query.limit(limit + 1).get(), this.activeAgeCategories()]);
+    const items = docs.slice(0, limit);
+    const hasMore = docs.length > limit;
     return {
       success: true,
       data: items.map((item) => actor.role === 'trainer'
         ? this.trainerView(item.id, item.data(), categories)
         : this.view(item.id, item.data(), categories)),
-      pagination: { limit: PAGE_SIZE, hasMore, nextCursor: hasMore ? items.at(-1)?.id : null },
+      pagination: { limit, hasMore, nextCursor: hasMore ? items.at(-1)?.id : null },
     };
   }
 
@@ -121,7 +125,6 @@ export class MembersController {
   }
 
   @Get('assignment-candidates')
-  @Roles('administrator', 'trainer')
   async assignmentCandidates(
     @CurrentStaff() actor: Staff, @Query('search') search?: string, @Query('cursor') cursor?: string,
     @Query('ageCategoryId') ageCategoryId?: string, @Query('planId') planId?: string,
@@ -156,7 +159,8 @@ export class MembersController {
     });
     const filtered = planId ? (await Promise.all(matching.map(async (doc) => {
       const matchingPeriod = await db.collection('memberships').where('memberId', '==', doc.id).where('planId', '==', planId)
-        .where('isCancelled', '==', false).where('startDate', '<=', today).where('endDate', '>', today).limit(1).get();
+        .where('isCancelled', '==', false).where('startDate', '<=', today).where('endDate', '>', today)
+        .orderBy('startDate').orderBy('endDate').limit(1).get();
       return matchingPeriod.empty ? undefined : doc;
     }))).filter((doc) => doc !== undefined) : matching;
     const hasMore = docs.length > limit;
@@ -203,7 +207,6 @@ export class MembersController {
   }
 
   @Get(':id')
-  @Roles('administrator', 'receptionist', 'trainer')
   async get(@Param('id') id: string, @CurrentStaff() actor?: Staff) {
     const doc = await this.ref(id).get();
     const member = doc.data();

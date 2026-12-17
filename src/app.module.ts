@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { AuthController, StaffGuard } from './auth/auth';
 import { FirebaseModule } from './firebase/firebase.module';
 import { UsersController } from './users/users.controller';
 import { MembersController } from './members/members.controller';
@@ -41,7 +40,7 @@ import { RequestLogInterceptor } from './common/request-log.interceptor';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 180 }]),
   ],
   controllers: [
-    AuthController, UsersController, MembersController, MemberPhotoController,
+    UsersController, MembersController, MemberPhotoController,
     MemberHealthController, AgeCategoriesController, PaymentCategoriesController, MembershipPlansController, MembershipsController,
     PaymentsController, ExercisesController, WorkoutsController, NutritionController, InventoryController, SalesController, AttendanceController,
     FitnessProgressController, DashboardController, ReportsController, SettingsController, NotificationsController, AuditController, MediaController,
@@ -53,7 +52,6 @@ import { RequestLogInterceptor } from './common/request-log.interceptor';
     NotificationsService,
     PrivateImages,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
-    { provide: APP_GUARD, useClass: StaffGuard },
     { provide: APP_INTERCEPTOR, useClass: RequestLogInterceptor },
     { provide: APP_INTERCEPTOR, useClass: GymSettingsInterceptor },
   ],

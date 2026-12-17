@@ -1,9 +1,9 @@
 import { BadRequestException, Controller, ForbiddenException, Get, NotFoundException, Param, Query, Res } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { once } from 'node:events';
 import type { ServerResponse } from 'node:http';
 import PDFDocument from 'pdfkit';
-import { CurrentStaff, Roles, Staff } from '../auth/auth';
+import { CurrentStaff, Staff } from '../workspace';
 import { AnalyticsService } from './analytics.service';
 
 type Cell = string | number | boolean | null;
@@ -11,8 +11,6 @@ type Spec = { query: FirebaseFirestore.Query; fields: Record<string, string>; ti
 const computedReports = ['payment-methods', 'product-performance', 'inventory-value', 'cashier-sales', 'attendance-patterns', 'member-frequency'];
 
 @ApiTags('Reports')
-@ApiBearerAuth()
-@Roles('administrator', 'receptionist', 'cashier')
 @Controller('reports')
 export class ReportsController {
   constructor(private readonly analytics: AnalyticsService) {}

@@ -2,13 +2,13 @@ import {
   BadRequestException, Body, ConflictException, Controller, Get, Headers, Inject,
   NotFoundException, Param, Post, Query, Res,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, Min } from 'class-validator';
 import { FieldValue, type DocumentReference, type Transaction } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import PDFDocument from 'pdfkit';
-import { CurrentStaff, Roles, Staff } from '../auth/auth';
+import { CurrentStaff, Staff } from '../workspace';
 import { gymDate, parseLocalDate } from '../common/local-date';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
 import { GymSettingsService } from '../settings/gym-settings.service';
@@ -60,8 +60,6 @@ class AdjustmentDto {
 }
 
 @ApiTags('Membership payments')
-@ApiBearerAuth()
-@Roles('administrator', 'receptionist')
 @Controller()
 export class PaymentsController {
   constructor(
@@ -187,13 +185,11 @@ export class PaymentsController {
   }
 
   @Post('payments/:id/refund')
-  @Roles('administrator')
   refund(@Param('id') id: string, @Body() body: AdjustmentDto, @CurrentStaff() actor: Staff, @Headers('idempotency-key') key?: string) {
     return this.adjust(id, body, actor, 'refund', key);
   }
 
   @Post('payments/:id/void')
-  @Roles('administrator')
   void(@Param('id') id: string, @Body() body: AdjustmentDto, @CurrentStaff() actor: Staff, @Headers('idempotency-key') key?: string) {
     if (body.amountMinor !== undefined) throw new BadRequestException('Voids reverse the full remaining amount');
     return this.adjust(id, body, actor, 'void', key);

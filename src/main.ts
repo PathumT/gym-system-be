@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
+import { FirestoreUnavailable } from './settings/gym-settings.service';
 import { AppModule } from './app.module';
 
 @Catch()
@@ -12,10 +13,11 @@ class ApiErrors implements ExceptionFilter {
     const statusCode = error instanceof HttpException ? error.getStatus() : 500;
     const payload = error instanceof HttpException ? error.getResponse() : undefined;
     const detail = typeof payload === 'object' && 'message' in payload ? payload.message : payload;
-    if (statusCode >= 500) Logger.error(error instanceof Error ? error.name : 'Unknown API error');
+    if (error instanceof FirestoreUnavailable) Logger.error(error.message);
+    else if (statusCode >= 500) Logger.error(error instanceof Error ? error.name : 'Unknown API error');
     host.switchToHttp().getResponse().status(statusCode).json({
       success: false,
-      message: statusCode >= 500 ? 'Internal server error' : typeof detail === 'string' ? detail : 'Validation failed',
+      message: statusCode >= 500 && !(error instanceof FirestoreUnavailable) ? 'Internal server error' : typeof detail === 'string' ? detail : 'Validation failed',
       errors: statusCode < 500 && Array.isArray(detail) ? detail : [],
       statusCode,
     });
@@ -40,14 +42,27 @@ async function bootstrap() {
   }
   app.setGlobalPrefix(config.get('API_PREFIX', 'api/v1'));
   app.use(helmet());
-  app.enableCors({ origin: origin.origin, allowedHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key'] });
+  const origins = [origin.origin];
+  if (!production && ['localhost', '127.0.0.1'].includes(origin.hostname)) {
+    const alias = new URL(origin);
+    alias.hostname = origin.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
+    origins.push(alias.origin);
+  }
+  app.enableCors({ origin: origins, allowedHeaders: ['Content-Type', 'Idempotency-Key'] });
+  app.use((request: { method: string; headers: { origin?: string } }, response: { status(code: number): { json(body: object): void } }, next: () => void) => {
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method) && request.headers.origin && !origins.includes(request.headers.origin)) {
+      response.status(403).json({ success: false, message: 'Request origin is not allowed', errors: [], statusCode: 403 });
+      return;
+    }
+    next();
+  });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   app.useGlobalFilters(new ApiErrors());
   if (!production) {
-    const options = new DocumentBuilder().setTitle('FitCore API').setVersion('1').addBearerAuth().build();
+    const options = new DocumentBuilder().setTitle('FitCore API').setVersion('1').build();
     SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, options));
   }
-  await app.listen(port);
+  await app.listen(port, '127.0.0.1');
 }
 
 void bootstrap().catch(() => {

@@ -1,10 +1,10 @@
 import {
   BadRequestException, Body, Controller, Delete, Get, Inject, NotFoundException, Param, Patch, Post, Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags, PartialType } from '@nestjs/swagger';
+import { ApiTags, PartialType } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ValidateIf } from 'class-validator';
 import { FieldPath, FieldValue, type DocumentData } from 'firebase-admin/firestore';
-import { CurrentStaff, Roles, Staff } from '../auth/auth';
+import { CurrentStaff, Staff } from '../workspace';
 import { FIREBASE, FirebaseServices } from '../firebase/firebase.module';
 import { GymSettingsService } from '../settings/gym-settings.service';
 
@@ -62,13 +62,11 @@ class PlanPatch extends PartialType(PlanDto, { skipNullProperties: false }) {}
 const ID = /^[\w-]{1,128}$/;
 
 @ApiTags('Membership plans')
-@ApiBearerAuth()
 @Controller('membership-plans')
 export class MembershipPlansController {
   constructor(@Inject(FIREBASE) private readonly firebase: FirebaseServices, private readonly settings: GymSettingsService) {}
 
   @Get()
-  @Roles('administrator', 'receptionist')
   async list(@Query('cursor') cursor?: string, @Query('active') active?: string) {
     if ((cursor !== undefined && (typeof cursor !== 'string' || !ID.test(cursor))) ||
         (active !== undefined && active !== 'true' && active !== 'false')) {
@@ -89,7 +87,6 @@ export class MembershipPlansController {
   }
 
   @Get(':id')
-  @Roles('administrator', 'receptionist')
   async get(@Param('id') id: string) {
     if (!ID.test(id)) throw new NotFoundException('Membership plan not found');
     const doc = await this.firebase.db.collection('membershipPlans').doc(id).get();
@@ -98,15 +95,12 @@ export class MembershipPlansController {
   }
 
   @Post()
-  @Roles('administrator')
   create(@Body() values: PlanDto, @CurrentStaff() actor: Staff) { return this.save(values, actor); }
 
   @Patch(':id')
-  @Roles('administrator')
   edit(@Param('id') id: string, @Body() values: PlanPatch, @CurrentStaff() actor: Staff) { return this.save(values, actor, id); }
 
   @Delete(':id')
-  @Roles('administrator')
   archive(@Param('id') id: string, @CurrentStaff() actor: Staff) { return this.save({ isActive: false }, actor, id); }
 
   private async save(values: Partial<PlanDto>, actor: Staff, id?: string) {
