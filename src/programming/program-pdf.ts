@@ -1,9 +1,9 @@
 import type { ServerResponse } from 'node:http';
-import PDFDocument from 'pdfkit';
 
 export const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-export function programPdf(response: ServerResponse, kind: string, title: string, summary: string, sections: { title: string; lines: string[] }[]) {
+export async function programPdf(response: ServerResponse, kind: string, title: string, summary: string, sections: { title: string; lines: string[] }[]) {
+  const { default: PDFDocument } = await import('pdfkit');
   const pdf = new PDFDocument({ size: 'A4', margin: 42 });
   response.setHeader('Content-Type', 'application/pdf');
   response.setHeader('Cache-Control', 'private, no-store');

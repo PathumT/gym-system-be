@@ -79,7 +79,7 @@ export class WorkoutsController {
         (entry.weightKg != null ? ` · ${entry.weightKg} kg` : '') + ` · ${entry.restSeconds}s rest` +
         (entry.instructions ? `\n${entry.instructions}` : '')),
     }));
-    programPdf(response, 'workout', workout.name, summary, sections);
+    await programPdf(response, 'workout', workout.name, summary, sections);
   }
 
   @Post('workout-schedules')
